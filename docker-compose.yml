@@ -1,0 +1,49 @@
+services:
+  # 主服务 - Node.js应用
+  cf-clearance-scraper:
+    build: .
+    container_name: cf-clearance-scraper
+    ports:
+      - "3001:3000"
+    environment:
+      - PORT=3000
+      - BROWSER_LIMIT=25
+      - MAX_MEMORY_USAGE=4096
+      - MAX_CONCURRENT_REQUESTS=60
+      - CONTEXT_POOL_SIZE=20
+      - TIMEOUT=60000
+      - MEMORY_CLEANUP_INTERVAL=300000
+      - AUTH_TOKEN=${AUTH_TOKEN:-}
+      - NODE_ENV=production
+      - PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+      - PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
+      - CHROME_BIN=/usr/bin/chromium-browser
+      - CHROME_PATH=/usr/bin/chromium-browser
+      - DISPLAY=:99
+    env_file:
+      - .env
+    volumes:
+      - ./logs:/app/logs
+      - ./data:/app/data
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - cf-network
+    shm_size: '2gb'
+    mem_limit: 4g
+    cpus: 2.0
+    privileged: true
+    security_opt:
+      - seccomp:unconfined
+    cap_add:
+      - SYS_ADMIN
+
+networks:
+  cf-network:
+    driver: bridge
